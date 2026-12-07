@@ -8,9 +8,9 @@
                     <div class="card-header bg-primary text-white">
                         <h3 class="mb-0">
                             {% if form.instance.pk %}
-                                Editar grupo académico
+                                Editar grupo académico.
                             {% else %}
-                                Crear nuevo grupo académico
+                                Crear nuevo grupo académico.
                             {% endif %}
                         </h3>
                     </div>
@@ -32,7 +32,7 @@
                                 <div class="col-md-6 mb-3">
                                     <div class="card shadow-sm h-100">
                                         <div class="card-header bg-success text-white">
-                                            <i class="bi bi-people-fill"></i> <strong>Inscritos</strong> (Desmarcar para quitar)
+                                            <i class="bi bi-people-fill"></i> <strong>Inscritos</strong> (Desmarcar para quitar).
                                         </div>
                                         <ul class="list-group list-group-flush" style="max-height: 250px; overflow-y: auto;">
                                             {% for checkbox in form.students %}
@@ -55,7 +55,7 @@
                                 <div class="col-md-6 mb-3">
                                     <div class="card shadow-sm h-100">
                                         <div class="card-header bg-secondary text-white">
-                                            <i class="bi bi-person-plus-fill"></i> <strong>Disponibles</strong> (Marcar para agregar)
+                                            <i class="bi bi-person-plus-fill"></i> <strong>Disponibles</strong> (Marcar para agregar).
                                         </div>
                                         <ul class="list-group list-group-flush" style="max-height: 250px; overflow-y: auto;">
                                             {% for checkbox in form.students %}
@@ -79,19 +79,19 @@
                             <div class="d-flex mt-4">
                                 {% if form.instance.pk %}
                                     <a href="{% url 'group_simulations' form.instance.pk %}" class="btn btn-info text-white me-auto">
-                                        <i class="fa-solid fa-flask"></i> Ver simulaciones del grupo
+                                        <i class="fa-solid fa-flask"></i> Ver simulaciones del grupo.
                                     </a>
                                 {% endif %}
                                 
                                 <div>
                                     <a href="{% url 'group_list' %}" class="btn btn-secondary me-2">
-                                        Regresar
+                                        Regresar.
                                     </a>
                                     <button type="submit" class="btn btn-success">
                                         {% if form.instance.pk %}
-                                            Actualizar grupo
+                                            Actualizar grupo.
                                         {% else %}
-                                            Guardar nuevo grupo
+                                            Guardar nuevo grupo.
                                         {% endif %}
                                     </button>
                                 </div>

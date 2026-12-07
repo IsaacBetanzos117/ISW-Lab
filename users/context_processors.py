@@ -3,7 +3,7 @@
 
 from django.core.cache import cache
 
-# Esta funcion es para 
+# Esta funcion es para enviar las notificaciones del administrador a base.html, para que se muestren en el icono de campana.
 def admin_notifications(request):
     if request.user.is_authenticated and (request.user.is_superuser or request.user.groups.filter(name='Administrador').exists()):
         # Cada vez que el Administrador abre o recarga cualquier página, revisa el buzón con cache.get('admin_notifications', [])

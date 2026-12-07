@@ -27,6 +27,14 @@ class Simulation_configuration(models.Model):
     academic_group = models.ForeignKey(Academic_group, on_delete=models.CASCADE, null=True, blank=True)
     
     def __str__(self):
+        """
+        Descripción: Devuelve una representación textual legible de la configuración
+                     de simulación junto con el nombre de usuario de su autor.
+        Entradas:
+            - self (Simulation_configuration): Instancia actual del modelo.
+        Salidas:
+            - str: Cadena formateada con el nombre de la configuración y el autor.
+        """
         return f"{self.configuration_name}, {self.author.username}"
 
 # Esta clase representa el historial de simulaciones que un estudiante o docente ha ejecutado, incluyendo el estado de estabilidad, tiempo de ejecución y notas personales. Cada registro está vinculado a una configuración específica de simulación.
@@ -46,4 +54,11 @@ class Simulation_history(models.Model):
     calculated_at = models.DateTimeField(auto_now_add=True)
     
     def __str__(self):
+        """
+        Descripción: Devuelve una representación textual legible del historial de simulaciones.
+        Entradas:
+            - self (Simulation_history): Instancia actual del modelo.
+        Salidas:
+            - str: Cadena formateada con el nombre de la configuración y el estado de estabilidad.
+        """
         return f"Resultado de {self.configuration.configuration_name} - {self.stability_status}"

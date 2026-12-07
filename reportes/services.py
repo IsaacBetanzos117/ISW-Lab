@@ -49,8 +49,8 @@ class DashboardChartService:
         
         # Generar gráfica de BARRAS por MES
         fig = px.bar(df_grouped, x='mes', y='conteo',
-                      title="Volumen de cálculos ejecutados en el tiempo (Por mes)",
-                      labels={'mes': 'Mes de ejecución', 'conteo': 'Simulaciones calculadas'})
+                      title="Volumen de cálculos ejecutados en el tiempo (Por mes).",
+                      labels={'mes': 'Mes de ejecución.', 'conteo': 'Simulaciones calculadas.'})
         
         # Formatear el eje X para que muestre el mes (ej. "Oct 2026")
         fig.update_layout(xaxis=dict(tickformat="%b %Y", dtick="M1"))
@@ -73,7 +73,7 @@ class DashboardChartService:
         
         # Se genera un gráfico de pastel utilizando Plotly Express, mostrando la distribución morfológica simulada.
         fig = px.pie(df_morph_grouped, names='Morfología', values='Total', 
-                     title="Distribución morfológica simulada")
+                     title="Distribución morfológica simulada.")
         
         return fig.to_html(full_html=False, include_plotlyjs=False)
     
@@ -87,7 +87,7 @@ class DashboardChartService:
         
         # Cambiar a gráfica de barras HORIZONTALES (orientation='h') e intercambiar X e Y
         fig = px.bar(df_vol_grouped, x='total', y='configuration__author__username', orientation='h',
-                     title="Top 10 usuarios activos (Por cálculos)",
+                     title="Top 10 usuarios activos (Por cálculos).",
                      labels={'configuration__author__username': 'Usuario', 'total': 'Cálculos ejecutados'})
         
         return fig.to_html(full_html=False, include_plotlyjs=False)
@@ -102,20 +102,20 @@ class DashboardChartService:
         if self.end_date:
             end_date_safe = self.end_date + timedelta(days=1)
             qs = qs.filter(created_at__lt=end_date_safe)
-            
+        
         if not qs.exists():
             return None
-            
+        
         df_cat = pd.DataFrame(list(qs.values('created_at')))
         df_cat['fecha'] = pd.to_datetime(df_cat['created_at']).dt.date
         df_grouped = df_cat.groupby('fecha').size().reset_index(name='nuevas')
         
         # Generar gráfica de barras por día
         fig = px.bar(df_grouped, x='fecha', y='nuevas', 
-                      title="Volumen de documentación (Nebulosas ingresadas)",
-                      labels={'fecha': 'Fecha de registro', 'nuevas': 'Nebulosas añadidas'})
+                      title="Volumen de documentación (Nebulosas ingresadas).",
+                      labels={'fecha': 'Fecha de registro.', 'nuevas': 'Nebulosas añadidas.'})
                       
-        # CORRECCIÓN DE LA PROPIEDAD DEL LAYOUT
+        # PROPIEDAD DEL LAYOUT
         fig.update_layout(yaxis=dict(tickformat="d"))
         
         return fig.to_html(full_html=False, include_plotlyjs=False)

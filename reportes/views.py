@@ -17,18 +17,40 @@ from django.template.loader import render_to_string
 class ManagementReportsView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
     template_name = 'reports/management_reports.html'
     
-    # Este método verifica si el usuario pertenece a los grupos permitidos para acceder al panel de reportes.
     def test_func(self):
+        """
+        Descripción: Verifica si el usuario autenticado pertenece a los grupos
+                     permitidos ('Administrador' o 'Docente/Divulgador').
+        Entradas:
+            - self (ManagementReportsView): Instancia actual de la vista y petición HTTP.
+        Salidas:
+            - bool: True si el usuario tiene permiso de acceso; False en caso contrario.
+        """
         user_groups = self.request.user.groups.values_list('name', flat=True) # Obtiene los nombres de los grupos a los que pertenece el usuario
         return 'Administrador' in user_groups or 'Docente/Divulgador' in user_groups
         
-    # Método para manejar el rechazo de permisos limpiamente sin error 404
     def handle_no_permission(self):
+        """
+        Descripción: Gestiona el rechazo de permisos evitando un error 403, mostrando
+                     una alerta visual y redirigiendo al panel principal.
+        Entradas:
+            - self (ManagementReportsView): Instancia actual de la vista y petición HTTP.
+        Salidas:
+            - HttpResponseRedirect: Redirección controlada hacia la vista 'dashboard'.
+        """
         messages.warning(self.request, "Acceso denegado: No tienes permisos para ver los reportes gerenciales.")
         return redirect('dashboard')
     
-    # Este método prepara el contexto que se enviará a la plantilla, incluyendo el formulario de filtrado y los datos seleccionados por el usuario.
     def get_context_data(self, **kwargs):
+        """
+        Descripción: Valida los filtros de fecha y grupo académico, delega la generación
+                     de gráficas a DashboardChartService y prepara el contexto de la plantilla.
+        Entradas:
+            - self (ManagementReportsView): Instancia actual de la vista.
+            - **kwargs (dict): Argumentos de contexto adicionales de la vista base.
+        Salidas:
+            - dict: Diccionario de contexto con el formulario, los filtros y las gráficas.
+        """
         context = super().get_context_data(**kwargs) # Obtiene el contexto base de la vista
         form = ReportFilterForm(self.request.GET or None) # Instancia el formulario con los datos de la URL
         start_date = None
@@ -68,6 +90,14 @@ class ExportReportsExcelView(LoginRequiredMixin, UserPassesTestMixin, View):
     
     # Este método verifica si el usuario pertenece a los grupos permitidos para exportar reportes en Excel.
     def test_func(self):
+        """
+        Descripción: Verifica si el usuario autenticado pertenece a los grupos
+                     permitidos ('Administrador' o 'Docente/Divulgador').
+        Entradas:
+            - self (ExportReportsExcelView): Instancia actual de la vista y petición HTTP.
+        Salidas:
+            - bool: True si el usuario tiene permiso de acceso; False en caso contrario.
+        """
         user_groups = self.request.user.groups.values_list('name', flat=True) # Obtiene los nombres de los grupos a los que pertenece el usuario
         return 'Administrador' in user_groups or 'Docente/Divulgador' in user_groups
 
@@ -111,6 +141,10 @@ class ExportReportsExcelView(LoginRequiredMixin, UserPassesTestMixin, View):
 
 # Esta vista maneja la exportación de reportes gerenciales en formato PDF. Solo los usuarios con los grupos "Administrador" o "Docente/Divulgador" pueden acceder a esta funcionalidad.
 class ExportReportsPDFView(LoginRequiredMixin, UserPassesTestMixin, View):
+    """
+    Descripción: Vista que maneja la exportación de reportes gerenciales en formato PDF.
+    Solo los usuarios con los grupos "Administrador" o "Docente/Divulgador" pueden acceder a esta funcionalidad.
+    """
     def test_func(self):
         user_groups = self.request.user.groups.values_list('name', flat=True)
         return 'Administrador' in user_groups or 'Docente/Divulgador' in user_groups

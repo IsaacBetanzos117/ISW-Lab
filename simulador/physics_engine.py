@@ -28,9 +28,9 @@ class SimulationEngine:
         start_time = time.time()
         
         try:
-            physics_data = self.calculate_physics() # Calcula toda la física y recupera las matrices/DataFrames
-            plot_3d = self.generate_3d_plot(physics_data) # Genera las representaciones visuales a partir de los datos crudos
-            graphs_2d = self.generate_2d_plots(physics_data)
+            physics_data = self.__calculate_physics() # Calcula toda la física y recupera las matrices/DataFrames
+            plot_3d = self.__generate_3d_plot(physics_data) # Genera las representaciones visuales a partir de los datos crudos
+            graphs_2d = self.__generate_2d_plots(physics_data)
             execution_time = round(time.time() - start_time, 2) # Mide el tiempo total real que tardó el servidor en procesar la petición
             
             # Retorna el diccionario estructurado a la vista para ser inyectado en el HTML o descargado
@@ -58,7 +58,7 @@ class SimulationEngine:
             }
 
     # Lógica matemática estricta (Cálculo matricial y termodinámico)
-    def calculate_physics(self):
+    def __calculate_physics(self):
         # Extracción de los valores almacenados en la tabla simulation_configuration
         radius_pc = self.config.nebula_radius
         base_density = self.config.particle_density
@@ -154,7 +154,7 @@ class SimulationEngine:
         theta = np.arccos(Z_grid / R_safe)
         phi = np.arctan2(Y_grid, X_grid)
         
-        # NUEVO: Interacción con el Medio Interestelar (ISM)
+        # Interacción con el Medio Interestelar (ISM)
         # El medio interestelar no es un vacío perfecto; ejerce una resistencia cinemática (fricción).
         # Simulamos una mayor densidad de polvo en el plano galáctico (eje ecuatorial) que frena el gas.
         ism_drag = 1.0 - (0.05 * np.abs(np.sin(phi))) 
@@ -217,7 +217,7 @@ class SimulationEngine:
         }
 
     # Renderizado 3D interactivo con Plotly
-    def generate_3d_plot(self, data):
+    def __generate_3d_plot(self, data):
         # Construye el objeto volumétrico devolviendo las medidas a Parsecs para su lectura en UI
         fig = go.Figure(data=go.Volume(
             x=(data['X_grid'] / self.PARSEC).flatten(), 
@@ -250,7 +250,7 @@ class SimulationEngine:
         return fig.to_html(full_html=False, include_plotlyjs='cdn')
 
     # Esta funcion renderiza gráficas estáticas 2D con Matplotlib
-    def generate_2d_plots(self, data):
+    def __generate_2d_plots(self, data):
         # Función auxiliar para estandarizar la creación de gráficas y evitar redundancia.
         # El parámetro 'is_log' (booleano) es para alternar dinámicamente entre escala lineal y logarítmica.
         def plot_base64(x_data, y_data, title, x_label, y_label, line_color, is_log=False):
@@ -263,7 +263,7 @@ class SimulationEngine:
             # Trazado de la línea principal con marcadores para delimitar los saltos temporales (100 años)
             ax.plot(x_data, y_data, color=line_color, marker='o', markersize=4, linewidth=2)
             
-            # --- LÓGICA DE ESCALA LOGARÍTMICA ---
+            # LÓGICA DE ESCALA LOGARÍTMICA
             # Si is_log es Verdadero, transforma matemáticamente el eje Y a una escala exponencial.
             # Esto es vital en astrofísica para observar variables que decaen drásticamente en el vacío.
             if is_log:
@@ -295,17 +295,17 @@ class SimulationEngine:
         # Esto permite enviar todas las versiones pre-generadas desde el backend hacia el frontend en una sola petición.
         return {
             'linear': {
-                'temp': plot_base64(data['time_history'], data['temp_history'], 'T vs t: Decaimiento Térmico', 'Tiempo (Años)', 'Temperatura (K)', '#ff5555'),
-                'density': plot_base64(data['time_history'], data['density_history'], 'ρ vs t: Dispersión de Partículas', 'Tiempo (Años)', 'Densidad (%)', '#a020f0'),
-                'velocity': plot_base64(data['time_history'], data['velocity_history'], 'v vs t: Cinemática Estelar', 'Tiempo (Años)', 'Velocidad (km/s)', '#ffff00'),
-                'radius': plot_base64(data['time_history'], data['radius_history'], 'R vs t: Expansión Espacial', 'Tiempo (Años)', 'Radio (pc)', '#00ffcc'),
-                'mass': plot_base64(data['time_history'], data['mass_loss_history'], 'Ṁ vs t: Pulsos de Masa', 'Tiempo (Años)', 'Pérdida de Masa (M☉/yr)', '#ffaa00')
+                'temp': plot_base64(data['time_history'], data['temp_history'], 'T vs t: Decaimiento térmico.', 'Tiempo (Años)', 'Temperatura (K)', '#ff5555'),
+                'density': plot_base64(data['time_history'], data['density_history'], 'ρ vs t: Dispersión de partículas.', 'Tiempo (Años)', 'Densidad (%)', '#a020f0'),
+                'velocity': plot_base64(data['time_history'], data['velocity_history'], 'v vs t: Cinemática estelar.', 'Tiempo (Años)', 'Velocidad (km/s)', '#ffff00'),
+                'radius': plot_base64(data['time_history'], data['radius_history'], 'R vs t: Expansión espacial.', 'Tiempo (Años)', 'Radio (pc)', '#00ffcc'),
+                'mass': plot_base64(data['time_history'], data['mass_loss_history'], 'Ṁ vs t: Pulsos de masa.', 'Tiempo (Años)', 'Pérdida de masa (M☉/yr)', '#ffaa00')
             },
             'log': {
-                'temp': plot_base64(data['time_history'], data['temp_history'], 'T vs t: Decaimiento Térmico', 'Tiempo (Años)', 'Temperatura (K)', '#ff5555', True),
-                'density': plot_base64(data['time_history'], data['density_history'], 'ρ vs t: Dispersión de Partículas', 'Tiempo (Años)', 'Densidad (%)', '#a020f0', True),
-                'velocity': plot_base64(data['time_history'], data['velocity_history'], 'v vs t: Cinemática Estelar', 'Tiempo (Años)', 'Velocidad (km/s)', '#ffff00', True),
-                'radius': plot_base64(data['time_history'], data['radius_history'], 'R vs t: Expansión Espacial', 'Tiempo (Años)', 'Radio (pc)', '#00ffcc', True),
-                'mass': plot_base64(data['time_history'], data['mass_loss_history'], 'Ṁ vs t: Pulsos de Masa', 'Tiempo (Años)', 'Pérdida de Masa (M☉/yr)', '#ffaa00', True)
+                'temp': plot_base64(data['time_history'], data['temp_history'], 'T vs t: Decaimiento térmico.', 'Tiempo (Años)', 'Temperatura (K)', '#ff5555', True),
+                'density': plot_base64(data['time_history'], data['density_history'], 'ρ vs t: Dispersión de partículas.', 'Tiempo (Años)', 'Densidad (%)', '#a020f0', True),
+                'velocity': plot_base64(data['time_history'], data['velocity_history'], 'v vs t: Cinemática estelar.', 'Tiempo (Años)', 'Velocidad (km/s)', '#ffff00', True),
+                'radius': plot_base64(data['time_history'], data['radius_history'], 'R vs t: Expansión espacial.', 'Tiempo (Años)', 'Radio (pc)', '#00ffcc', True),
+                'mass': plot_base64(data['time_history'], data['mass_loss_history'], 'Ṁ vs t: Pulsos de masa.', 'Tiempo (Años)', 'Pérdida de masa (M☉/yr)', '#ffaa00', True)
             }
         }

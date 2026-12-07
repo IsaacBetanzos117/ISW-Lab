@@ -35,8 +35,8 @@ class ReferenceCreateView(LoginRequiredMixin, UserPassesTestMixin, CreateView):
     # Este metodo inyecta títulos al HTML
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['action_title'] = 'Crear Nueva Referencia'
-        context['button_text'] = 'Guardar Ficha'
+        context['action_title'] = 'Crear nueva referencia.'
+        context['button_text'] = 'Guardar ficha.'
         return context
 
     # Método que se ejecuta cuando el usuario presiona el botón de guardar, asigna automáticamente al usuario actual como el 'autor' de la ficha antes de guardarla 
@@ -132,7 +132,7 @@ class ReferenceUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['action_title'] = 'Editar Referencia'
-        context['button_text'] = 'Actualizar Ficha'
+        context['button_text'] = 'Actualizar ficha'
         return context
 
     # Esta funcion valida y guarda los cambios hechos en el formulario, capturando errores de base de datos.

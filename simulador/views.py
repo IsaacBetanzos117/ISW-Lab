@@ -616,11 +616,21 @@ class AsyncTeacherNotification:
         except Exception as e:
             print(f'Error al enviar correo: {str(e)}')
 
-# Esta vista es para rendedizar las graficas 3D para entornos de producción como Render con recursos restringidos.
+# Esta vista es para renderizar las gráficas 3D para entornos de producción como Render con recursos restringidos.
 class Matplotlib3DRenderer:
     # Permite llamarla directo con Matplotlib3DRenderer.render(...) sin necesidad de instanciar la clase cada vez.
     @staticmethod
     def render(df_3d, title="Simulación 3D"):
+        """
+        Descripción: Genera una imagen 3D ligera de la nebulosa en dos capas visuales
+                     (halo y núcleo) optimizada para bajo consumo de memoria RAM.
+        Entradas:
+            - df_3d (DataFrame): Coordenadas espaciales (X, Y, Z) y densidad (%) de las partículas.
+            - title (str): Título que se mostrará en la gráfica generada.
+        Salidas:
+            - Image (PIL.Image): Imagen en formato RGB lista para integrarse en reportes descargables.
+        """
+        
         # Filtra el halo muy tenue (<15%) para que no tape el núcleo brillante
         df_plot = df_3d[df_3d['Densidad (%)'] >= 15]
         if len(df_plot) < 500:
