@@ -64,8 +64,10 @@ class ManagementReportsView(LoginRequiredMixin, UserPassesTestMixin, TemplateVie
             group_id = form.cleaned_data.get('group_id')
                     
             # Si se ha proporcionado un ID de grupo, se obtiene el grupo académico correspondiente; de lo contrario, se mantiene como None.
-            if group_id:
-                selected_group = get_object_or_404(Academic_group, pk=group_id)
+            if group_id is not None:
+                selected_group = Academic_group.objects.filter(pk=group_id).first()
+                if not selected_group:
+                    messages.warning(self.request, f"No existe un grupo académico con el ID {group_id}.")
                         
         chart_service = DashboardChartService(
             start_date=start_date, 
@@ -107,6 +109,8 @@ class ExportReportsExcelView(LoginRequiredMixin, UserPassesTestMixin, View):
     
     # Este método maneja la solicitud GET para exportar los reportes en formato Excel. Valida los parámetros de filtrado y genera el archivo correspondiente.
     def get(self, request, *args, **kwargs):
+        group_id = None # Inicializa la variable group_id como None para manejar el caso en que no se proporcione un grupo académico.
+        
         try:
             form = ReportFilterForm(request.GET)
             
@@ -117,7 +121,14 @@ class ExportReportsExcelView(LoginRequiredMixin, UserPassesTestMixin, View):
             start_date = form.cleaned_data.get('start_date')
             end_date = form.cleaned_data.get('end_date')
             group_id = form.cleaned_data.get('group_id')
-            selected_group = get_object_or_404(Academic_group, pk=group_id) if group_id else None
+            selected_group = None
+            
+            # Si se ha proporcionado un ID de grupo, se obtiene el grupo académico correspondiente; de lo contrario, se mantiene como None.
+            if group_id is not None:
+                selected_group = Academic_group.objects.filter(pk=group_id).first()
+                if not selected_group:
+                    messages.warning(request, f"No existe un grupo académico con el ID {group_id}.")
+                    return redirect('management_reports')
             
             # Instancia del servicio de exportación a Excel con los parámetros filtrados
             excel_service = ExcelExportService(
@@ -133,6 +144,7 @@ class ExportReportsExcelView(LoginRequiredMixin, UserPassesTestMixin, View):
             
             return response
         except Http404: # Si ocurre un error de tipo Http404, se vuelve a lanzar para que sea manejado por Django
+            messages.error(request, f"No existe un grupo académico con el ID {group_id}.")
             raise
         except Exception as e: # Si ocurre cualquier otro tipo de excepción, interceptamos y redirigimos con un mensaje
             messages.error(request, f"Ocurrió un error crítico al intentar generar el archivo Excel: {str(e)}")
@@ -154,6 +166,7 @@ class ExportReportsPDFView(LoginRequiredMixin, UserPassesTestMixin, View):
         return redirect('dashboard')
 
     def get(self, request, *args, **kwargs):
+        group_id = None
         try:
             form = ReportFilterForm(request.GET)
             
@@ -164,7 +177,14 @@ class ExportReportsPDFView(LoginRequiredMixin, UserPassesTestMixin, View):
             start_date = form.cleaned_data.get('start_date')
             end_date = form.cleaned_data.get('end_date')
             group_id = form.cleaned_data.get('group_id')
-            selected_group = get_object_or_404(Academic_group, pk=group_id) if group_id else None
+            selected_group = None
+            
+            # Si se ha proporcionado un ID de grupo, se obtiene el grupo académico correspondiente; de lo contrario, se mantiene como None.
+            if group_id is not None:
+                selected_group = Academic_group.objects.filter(pk=group_id).first()
+                if not selected_group:
+                    messages.warning(request, f"No existe un grupo académico con el ID {group_id}.")
+                    return redirect('management_reports')
             
             # Instancia del servicio y generacion del contexto con las imágenes
             pdf_service = PDFExportService(start_date=start_date, end_date=end_date, selected_group=selected_group)
@@ -181,6 +201,7 @@ class ExportReportsPDFView(LoginRequiredMixin, UserPassesTestMixin, View):
             
             return response
         except Http404:
+            messages.error(self.request, f"No existe un grupo académico con el ID {group_id}.")
             raise
         except Exception as e:
             messages.error(request,f"Ocurrió un error crítico al intentar generar el archivo PDF: {str(e)}")

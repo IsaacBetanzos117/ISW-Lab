@@ -40,22 +40,25 @@ class UserCreateView(CreateView):
             new_user.groups.add(studet_group) # Agrega el usuario al grupo "Estudiante"
             
             if new_user.email:
-                subject = '¡Bienvenido al simulador ISW-Lab!'
-                message_html = render_to_string('users/welcome/welcome_email.html', {'user': new_user}) # Se pasa la variable 'new_user' al HTML bajo el nombre 'user'
-                message_text = render_to_string('users/welcome/welcome.txt', {'user': new_user})
-                sender = getattr(settings, 'DEFAULT_FROM_EMAIL', 'brio231179@upemor.edu.mx') # Obtiene el correo del remitente desde la configuración de Django, si no existe, se usa un correo por defecto.
-                recipient = [new_user.email] 
-                
-                # Se manda el correo
-                send_mail(
-                    subject=subject,
-                    message=message_text,
-                    from_email=sender,
-                    recipient_list=recipient,
-                    html_message=message_html,
-                    fail_silently=False # Muestra error en consola si algo falla
-                )
-                pass # Se encarga de enviar el correo de bienvenida al usuario recién creado. Si algo falla, se muestra un error en la consola.
+                try:
+                    subject = '¡Bienvenido al simulador ISW-Lab!'
+                    message_html = render_to_string('users/welcome/welcome_email.html', {'user': new_user}) # Se pasa la variable 'new_user' al HTML bajo el nombre 'user'
+                    message_text = render_to_string('users/welcome/welcome.txt', {'user': new_user})
+                    sender = getattr(settings, 'DEFAULT_FROM_EMAIL', 'brio231179@upemor.edu.mx') # Obtiene el correo del remitente desde la configuración de Django, si no existe, se usa un correo por defecto.
+                    recipient = [new_user.email] 
+                    
+                    # Se manda el correo
+                    send_mail(
+                        subject=subject,
+                        message=message_text,
+                        from_email=sender,
+                        recipient_list=recipient,
+                        html_message=message_html,
+                        fail_silently=False # Muestra error en consola si algo falla
+                    )
+                except Exception as mail_err:
+                    print(f"Aviso al enviar correo de bienvenida: {mail_err}")
+                    messages.error(self.request, f"El usuario fue creado, pero ocurrió un error al enviar el correo de bienvenida: {str(mail_err)}")
             
             # Guarda la notificación en memoria
             notifs = cache.get('admin_notifications', [])
@@ -64,7 +67,6 @@ class UserCreateView(CreateView):
                 'created_at': timezone.localtime().strftime("%d %b %Y, %H:%M")
             })
             cache.set('admin_notifications', notifs[:10], timeout=None) # Cuando alguien se registra, mete el aviso en el buzón
-            
             messages.success(self.request, f"Usuario {new_user.username} registrado exitosamente.")
             
             return response # Devuelve la respuesta para que la página redirija al success_url

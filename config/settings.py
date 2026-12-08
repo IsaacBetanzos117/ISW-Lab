@@ -181,6 +181,16 @@ LOGIN_REDIRECT_URL = 'user_list'
 LOGIN_URL = 'login'# login' url de inicio de sesión
 LOGOUT_REDIRECT_URL = 'login'
 
+# Configuración de tiempo de expiración para el restablecimiento de contraseña FF.4
+PASSWORD_RESET_TIMEOUT = 60  # Expira en 60 segundos (1 minuto)
+
+
+# SEGURIDAD DE SESIONES
+SESSION_COOKIE_AGE = 3600 # 1 minuto, el numero que se le da es en segundos.
+SESSION_SAVE_EVERY_REQUEST = True # Renueva el tiempo de vida de la sesión con cada clic o interacción del usuario
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True # Fuerza el cierre de sesión si el estudiante cierra el navegador por completo
+
+
 
 # Simula el envío de correos imprimiéndolos en la consola de la terminal
 # EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
@@ -196,25 +206,15 @@ if os.environ.get('BREVO_API_KEY'):
     DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Simulador ISW-Lab <isaac24betanzos@gmail.com>") # Esto hace que el correo llegue con un nombre profesional en lugar de solo la dirección
     SERVER_EMAIL = DEFAULT_FROM_EMAIL
 else:
-    # En local: sigue usando tu Gmail SMTP institucional actual
+    # En local: prueba con SSL directo en el puerto 465
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = 'smtp.gmail.com'
-    EMAIL_PORT = 587
-    EMAIL_USE_TLS = True
-    EMAIL_HOST_USER = 'brio231179@upemor.edu.mx'
-    EMAIL_HOST_PASSWORD = 'xgmtppfmtnejirxx'
-    DEFAULT_FROM_EMAIL = 'Simulador ISW-Lab <brio231179@upemor.edu.mx>' # Esto hace que el correo llegue con un nombre profesional en lugar de solo la dirección
-
-
-
-# Configuración de tiempo de expiración para el restablecimiento de contraseña FF.4
-PASSWORD_RESET_TIMEOUT = 60  # Expira en 60 segundos (1 minuto)
-
-
-# SEGURIDAD DE SESIONES
-SESSION_COOKIE_AGE = 3600 # 1 minuto, el numero que se le da es en segundos.
-SESSION_SAVE_EVERY_REQUEST = True # Renueva el tiempo de vida de la sesión con cada clic o interacción del usuario
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True # Fuerza el cierre de sesión si el estudiante cierra el navegador por completo
+    EMAIL_PORT = 465
+    EMAIL_USE_SSL = True
+    EMAIL_USE_TLS = False
+    EMAIL_HOST_USER = 'isaac24betanzos@gmail.com'
+    EMAIL_HOST_PASSWORD = 'abcd hxyp ktak tpxu'    # xgmtppfmtnejirxx
+    DEFAULT_FROM_EMAIL = 'Simulador ISW-Lab <isaac24betanzos@gmail.com>' # Esto hace que el correo llegue con un nombre profesional en lugar de solo la dirección
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField' # Asigna automáticamente un ID único a cada registro de la base de datos, evitando conflictos y garantizando la integridad de los datos.

@@ -70,7 +70,7 @@
                                 <a href="{% url 'simulation_configuration_delete_view' config.pk %}" class="btn btn-sm btn-danger" aria-label="Eliminar {{ config.configuration_name }}">
                                     <i class="fa-solid fa-trash"></i>
                                 </a>
-
+                                
                                 <!-- Botón para ejecutar NumPy/Plotly, envía el ID de la configuración al motor matemático -->
                                 <a href="{% url 'process_simulation' config.pk %}" class="btn btn-success btn-sm">
                                     <i class="fas fa-play"></i> Simular.

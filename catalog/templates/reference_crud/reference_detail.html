@@ -7,17 +7,17 @@
         <!-- Navegación y botones de acción superiores -->
         <div class="d-flex justify-content-between align-items-center mb-4">
             <a href="{% url 'reference_list' %}" class="btn btn-outline-secondary btn-sm" aria-label="Volver al catálogo">
-                <i class="fas fa-arrow-left me-2"></i> Volver al catálogo
+                <i class="fas fa-arrow-left me-2"></i> Volver al catálogo.
             </a>
             
             <!-- Controles de Edición/Eliminación -->
             {% if is_teacher_or_admin %}
                 <div class="btn-group" role="group" aria-label="Acciones administrativas">
                     <a href="{% url 'reference_update' reference.pk %}" class="btn btn-warning btn-sm fw-bold">
-                        <i class="fas fa-edit me-1"></i> Editar
+                        <i class="fas fa-edit me-1"></i> Editar.
                     </a>
-                    <a href="{% url 'reference_delete' reference.pk %}" class="btn btn-danger btn-sm fw-bold">
-                        <i class="fas fa-trash-alt me-1"></i> Eliminar
+                    <a href="{% url 'reference_delete' reference.pk %}?next={% url 'reference_detail' reference.pk %}" class="btn btn-danger btn-sm fw-bold">
+                        <i class="fas fa-trash-alt me-1"></i> Eliminar.
                     </a>
                 </div>
             {% endif %}

@@ -19,23 +19,23 @@ class DashboardChartService:
     
     # Método privado que aplica los filtros de fecha y grupo a los QuerySets.
     def _apply_filters(self):
-        # 1. Filtros seguros para la fecha de inicio
+        # Filtros seguros para la fecha de inicio
         if self.start_date:
-            # Usamos __gte directo sobre el datetime, sin invocar conversiones de BD
+            # __gte directo sobre el datetime, sin invocar conversiones de BD
             self.history_qs = self.history_qs.filter(calculated_at__gte=self.start_date)
             self.config_qs = self.config_qs.filter(saved_date__gte=self.start_date)
             
-        # 2. Filtros seguros para la fecha de fin
+        # Filtros seguros para la fecha de fin
         if self.end_date:
-            # Sumamos exactamente 1 día y usamos "menor que" (<) para abarcar hasta las 23:59:59
+            # Sumaexactamente 1 día y usamos "menor que" (<) para abarcar hasta las 23:59:59
             end_date_safe = self.end_date + timedelta(days=1)
             self.history_qs = self.history_qs.filter(calculated_at__lt=end_date_safe)
             self.config_qs = self.config_qs.filter(saved_date__lt=end_date_safe)
 
-        # 3. Filtro por grupo académico
+        # Filtro por grupo académico
         if self.selected_group:
-            self.history_qs = self.history_qs.filter(configuration__author__groups=self.selected_group)
-            self.config_qs = self.config_qs.filter(author__groups=self.selected_group)
+            self.config_qs = self.config_qs.filter(academic_group=self.selected_group).distinct()
+            self.history_qs = self.history_qs.filter(configuration__academic_group=self.selected_group).distinct()
     
     # Este método genera un gráfico de línea que muestra la actividad de simulaciones a lo largo del tiempo, basado en el historial filtrado.
     def get_activity_chart(self):
@@ -116,7 +116,10 @@ class DashboardChartService:
                       labels={'fecha': 'Fecha de registro.', 'nuevas': 'Nebulosas añadidas.'})
                       
         # PROPIEDAD DEL LAYOUT
-        fig.update_layout(yaxis=dict(tickformat="d"))
+        fig.update_layout(
+            yaxis=dict(tickformat="d"),
+            xaxis=dict(type='category')
+        )
         
         return fig.to_html(full_html=False, include_plotlyjs=False)
     
@@ -141,19 +144,21 @@ class ExcelExportService:
     
     # Este método privado aplica los mismos filtros de fecha y grupo que se utilizan en el panel de reportes gerenciales, asegurando que los datos exportados coincidan con los datos visualizados en los gráficos.
     def _apply_filters(self):
-        if self.selected_group:
-            self.history_qs = self.history_qs.filter(configuration__author__in=self.selected_group.students.all())
-            self.config_qs = self.config_qs.filter(author__in=self.selected_group.students.all())
-            
-        # Filtros homologados sin __date
+        # Filtro para la fecha de inicio
         if self.start_date:
             self.history_qs = self.history_qs.filter(calculated_at__gte=self.start_date)
             self.config_qs = self.config_qs.filter(saved_date__gte=self.start_date)
             
+        # Filtro para la fecha de fin
         if self.end_date:
             end_date_safe = self.end_date + timedelta(days=1)
             self.history_qs = self.history_qs.filter(calculated_at__lt=end_date_safe)
             self.config_qs = self.config_qs.filter(saved_date__lt=end_date_safe)
+
+        # Filtro por grupo académico real (Academic_group)
+        if self.selected_group:
+            self.config_qs = self.config_qs.filter(academic_group=self.selected_group).distinct()
+            self.history_qs = self.history_qs.filter(configuration__academic_group=self.selected_group).distinct()
     
     
     # Este método genera el archivo Excel en memoria y lo devuelve como bytes, listo para ser enviado como respuesta HTTP.
@@ -236,20 +241,23 @@ class PDFExportService:
     
     # Este método privado aplica los mismos filtros de fecha y grupo que se utilizan en el panel de reportes gerenciales, asegurando que los datos exportados coincidan con los datos visualizados en los gráficos.
     def _apply_filters(self):
-        # Mismos filtros dinámicos que el dashboard y el excel
-        if self.selected_group:
-            self.history_qs = self.history_qs.filter(configuration__author__in=self.selected_group.students.all())
-            self.config_qs = self.config_qs.filter(author__in=self.selected_group.students.all())
-            
-        # Filtros homologados sin __date
+        # Filtro para la fecha de inicio
         if self.start_date:
+            # Suma exactamente 1 día y usa "menor que" (<) para abarcar hasta las 23:59:59
             self.history_qs = self.history_qs.filter(calculated_at__gte=self.start_date)
             self.config_qs = self.config_qs.filter(saved_date__gte=self.start_date)
             
+        # Filtros seguros para la fecha de fin
         if self.end_date:
+            # Suma exactamente 1 día y usa "menor que" (<) para abarcar hasta las 23:59:59
             end_date_safe = self.end_date + timedelta(days=1)
             self.history_qs = self.history_qs.filter(calculated_at__lt=end_date_safe)
             self.config_qs = self.config_qs.filter(saved_date__lt=end_date_safe)
+
+        # Filtro por grupo académico real (Academic_group)
+        if self.selected_group:
+            self.config_qs = self.config_qs.filter(academic_group=self.selected_group).distinct()
+            self.history_qs = self.history_qs.filter(configuration__academic_group=self.selected_group).distinct()
     
     
     # Este método convierte una figura de Plotly a una imagen PNG codificada en base64
@@ -265,13 +273,14 @@ class PDFExportService:
         # Gráfica de actividad
         if self.history_qs.exists():
             df_act = pd.DataFrame(list(self.history_qs.values('calculated_at'))) # Se crea un DataFrame a partir del QuerySet de historial de simulaciones
-            df_act['fecha'] = pd.to_datetime(df_act['calculated_at']).dt.date # Se extrae solo la fecha de la columna 'calculated_at'
-            df_grouped = df_act.groupby('fecha').size().reset_index(name='conteo') # Se agrupa por fecha y se cuenta el número de registros por día
+            df_act['mes'] = pd.to_datetime(df_act['calculated_at']).dt.to_period('M').dt.to_timestamp() # Se extrae solo la fecha de la columna 'calculated_at'
+            df_grouped = df_act.groupby('mes').size().reset_index(name='conteo') # Se agrupa por fecha y se cuenta el número de registros por día
             
             # Se genera un gráfico de línea utilizando Plotly Express, mostrando la actividad de simulaciones a lo largo del tiempo.
-            fig1 = px.line(df_grouped, x='fecha', y='conteo', 
-                           title="Volumen de cálculos ejecutados en el tiempo", 
-                           labels={'fecha': 'Fecha de ejecución', 'conteo': 'Simulaciones calculadas'})
+            fig1 = px.bar(df_grouped, x='mes', y='conteo', 
+                           title="Volumen de cálculos ejecutados en el tiempo (Por mes)", 
+                           labels={'mes': 'Mes de ejecución.', 'conteo': 'Simulaciones calculadas'})
+            fig1.update_layout(xaxis=dict(tickformat="%b %Y", dtick="M1")) # Formatear el eje X para que muestre el mes (ej. "Oct 2026")
             charts['chart_activity'] = self._fig_to_base64(fig1)
             
         # Gráfica de morfología
@@ -319,7 +328,11 @@ class PDFExportService:
                           title="Volumen de documentación (Nebulosas ingresadas)", 
                           labels={'fecha': 'Fecha de registro', 'nuevas': 'Nebulosas añadidas'})
             
-            fig4.update_layout(yaxis=dict(tickformat="d")) # Fuerza números enteros en el eje Y
+            # PROPIEDAD DEL LAYOUT
+            fig4.update_layout(
+                yaxis=dict(tickformat="d"),
+                xaxis=dict(type='category')
+            )
             charts['chart_catalog'] = self._fig_to_base64(fig4) # Se convierte la figura a base64 y se almacena en el diccionario de gráficos
             charts['catalog_records'] = qs_cat.order_by('-created_at')[:15] # Se obtienen las últimas 15 referencias añadidas al catálogo, ordenadas por fecha de creación descendente, para mostrarlas en la tabla del PDF.
         

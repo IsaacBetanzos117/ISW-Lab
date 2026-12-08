@@ -63,7 +63,7 @@
                             <a href="{% url 'reference_update' reference.pk %}" class="btn btn-outline-warning btn-sm" aria-label="Editar {{ reference.nebula_name }}">
                                 <i class="fas fa-edit"></i>
                             </a>
-                            <a href="{% url 'reference_delete' reference.pk %}" class="btn btn-outline-danger btn-sm" aria-label="Eliminar {{ reference.nebula_name }}">
+                            <a href="{% url 'reference_delete' reference.pk %}?next={% url 'reference_list' %}" class="btn btn-outline-danger btn-sm" aria-label="Eliminar {{ reference.nebula_name }}">
                                 <i class="fas fa-trash-alt"></i>
                             </a>
                         {% endif %}

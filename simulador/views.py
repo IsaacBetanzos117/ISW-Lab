@@ -31,7 +31,7 @@ class SimulationConfigurationCreateView(LoginRequiredMixin, CreateView):
     model = Simulation_configuration
     form_class = SimulationConfigurationForm
     template_name = 'simulator/parameters_crud/simulation_configuration_form.html'
-    success_url = reverse_lazy('config_list') 
+    success_url = reverse_lazy('config_list')
     
     # Contextualiza el título y el texto del botón en la plantilla HTML
     def get_context_data(self, **kwargs):
@@ -108,25 +108,26 @@ class SimulationConfigurationUpdateView(LoginRequiredMixin, UpdateView):
     
     # Valida y guarda los cambios, notificando al usuario del éxito o fallo
     def form_valid(self, form):
-        # Valida y guarda los cambios, notificando al usuario del éxito o fallo
         try:
-            form.instance.pk = None # Al poner el primary key en None, hace un INSERT en lugar de un UPDATE
-            group_id = self.request.session.get('ultimo_grupo_id')
+            next_url = self.request.POST.get('next') or self.request.GET.get('next')
+            creates_new = bool(next_url and 'simular' in next_url) # Si la URL de regreso 'simular', significa que el usuario quiere crear una nueva configuración a partir de la actual.
             
+            if creates_new:
+                form.instance.pk = None
+            
+            group_id = self.request.session.get('ultimo_grupo_id') # Recupera el ID del grupo de la sesión del usuario, si existe.
             if group_id:
                 group_obj = Academic_group.objects.get(pk=group_id)
                 form.instance.academic_group = group_obj
-            
+
             super().form_valid(form)
             messages.success(self.request, 'Los parámetros de simulación se han actualizado correctamente.')
-            next_url = self.request.POST.get('next')
             
-            # Si en la URL de origen existe la ruta 'simular', sabemos que viene del botón amarillo, funciona asi "¿Existe un enlace de retorno Y además la palabra 'simular' forma parte del texto '/simular/x/'?"
-            if next_url and 'simular' in next_url:
-                return redirect('process_simulation', pk=self.object.pk)# Dispara ProcessSimulationView con el ID del nuevo
-            else:
-                return redirect('config_list') # Si viene de cualquier otro lado, lo regresa a su tabla de parámetros
-            
+            # Si el usuario viene de la pantalla de simulación, redirige a la vista de proceso para ejecutar la simulación con los nuevos parámetros; de lo contrario, regresa a la lista de configuraciones.
+            if creates_new:
+                return redirect('process_simulation', pk=self.object.pk)
+            return redirect('config_list')
+
         except Exception as e:
             messages.error(self.request, f'Error al actualizar los parámetros de simulación: {str(e)}')
             return super().form_invalid(form)
@@ -137,7 +138,7 @@ class SimulationConfigurationUpdateView(LoginRequiredMixin, UpdateView):
 class SimulationConfigurationDeleteView(LoginRequiredMixin, DeleteView):
     model = Simulation_configuration
     template_name = 'simulator/parameters_crud/simulation_configuration_confirm_delete.html'
-    success_url = reverse_lazy('simulation_history')
+    success_url = reverse_lazy('config_list')
     
     # Esta función asegura que el usuario solo pueda eliminar configuraciones que le pertenecen, evitando errores de acceso no autorizado.
     def get_queryset(self):
@@ -573,21 +574,15 @@ class AsyncTeacherNotification:
     # Método principal que orquesta la búsqueda de docentes, armado del correo, adjuntos y envío SMTP
     def send(self):
         # Consulta los correos únicos de los docentes vinculados al grupo académico del estudiante
-        teacher_emails = Academic_group.objects.filter(students=self.student_user).values_list('teacher__email', flat=True).distinct()
-        
+        group_qs = Academic_group.objects.select_related('teacher').filter(students=self.student_user)
         if self.id_group:
-            teacher_emails = Academic_group.objects.filter(
-                pk = self.id_group,
-                students = self.student_user
-            ).values_list('teacher__email', flat=True).distinct() # values_list devuelve el QuerySet, flat=True para un solo campo y SELECT DISTINCT
-        else:
-            teacher_emails = Academic_group.objects.filter(
-                students = self.student_user
-            ).values_list('teacher__email', flat=True).distinct()
-                
-        # Verifica si la lista de correos de docentes está vacía
-        if not teacher_emails:
-            return # Detiene la ejecución del método silenciosamente si el estudiante no tiene docentes asignados
+            group_qs = group_qs.filter(pk=self.id_group)
+
+        group_obj = group_qs.first()
+        if not group_obj or not group_obj.teacher or not group_obj.teacher.email:
+            return
+
+        recipient_list = [group_obj.teacher.email]
         
         # Construye el diccionario de contexto con los datos dinámicos para las plantillas de correo
         context = {
@@ -601,7 +596,7 @@ class AsyncTeacherNotification:
         message_text = render_to_string( 'simulator/teacher_notification/teacher_notification.txt', context) # Renderiza la plantilla de texto plano inyectando las variables del contexto
         message_html = render_to_string('simulator/teacher_notification/teacher_notification_email.html', context) # Renderiza la plantilla HTML inyectando las variables del contexto
         sender = getattr(settings, 'DEFAULT_FROM_EMAIL', 'brio231179@upemor.edu.mx')
-        email = EmailMultiAlternatives(subject, message_text, sender, list(teacher_emails)) # Crea la instancia base del correo electrónico de Django con texto plano y destinatarios
+        email = EmailMultiAlternatives(subject, message_text, sender, list(recipient_list)) # Crea la instancia base del correo electrónico de Django con texto plano y destinatarios
         email.attach_alternative(message_html, 'text/html') # Añade la versión HTML como alternativa enriquecida para clientes de correo modernos
         
         

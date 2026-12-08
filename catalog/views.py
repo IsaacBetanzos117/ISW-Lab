@@ -180,3 +180,13 @@ class ReferenceDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
         except Exception as e:
             messages.error(self.request, f"Error crítico al eliminar: {str(e)}")
             return redirect('reference_list')
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        next_url = self.request.GET.get('next') or self.request.POST.get('next')
+        if not next_url:
+            next_url = reverse_lazy('reference_list')
+        context['cancel_url'] = next_url
+        context['next_url'] = next_url
+        
+        return context
