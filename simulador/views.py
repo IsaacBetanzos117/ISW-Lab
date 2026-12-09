@@ -222,6 +222,7 @@ class SimulationConfigListView(LoginRequiredMixin, ListView):
 # FN.4 y FN.11. Ejecutar simulación, renderizado 3D y notificación
 class ProcessSimulationView(LoginRequiredMixin, View):
     
+    # Esta funcion hace la simulacion y muestra si hubo un error o no.
     def get(self, request, pk):
         # Ejecuta la lógica matemática de la simulación
         configuration_obj = get_object_or_404(Simulation_configuration, pk=pk, author=request.user)
@@ -238,20 +239,28 @@ class ProcessSimulationView(LoginRequiredMixin, View):
             student_notes=simulation_result['notes']
         )
         
-        # Instancia la clase notificadora con los datos actuales
-        notifier = AsyncTeacherNotification(
-            request.user,
-            configuration_obj.configuration_name,
-            simulation_result['status'],
-            simulation_result['execution_time'],
-            simulation_result,
-            active_group_id
+        is_divergent = simulation_result.get('status') == 'divergente'
+        is_student = not (
+            request.user.is_superuser or request.user.groups.filter(name__in=['Administrador', 'Docente/Divulgador']).exists()
         )
+        has_group = Academic_group.objects.filter(
+            **({'pk': active_group_id, 'students': request.user} if active_group_id else {'students': request.user})
+        ).exists()
 
-        
-        threading.Thread(target=notifier.send).start() # Lanza el método 'send' de la clase en un hilo de segundo plano
-        # notifier.send()
-        messages.success(request, '¡Simulación calculada! Tu docente ha sido notificado con los documentos adjuntos.') # Muestra el mensaje de éxito web
+        if not is_divergent and is_student and has_group:
+            notifier = AsyncTeacherNotification(
+                request.user,
+                configuration_obj.configuration_name,
+                simulation_result['status'],
+                simulation_result['execution_time'],
+                simulation_result,
+                active_group_id
+            )
+            threading.Thread(target=notifier.send).start() # Inicia un hilo separado para enviar la notificación al docente sin bloquear la respuesta al usuario
+            # notifier.send()
+            messages.success(request, '¡Simulación calculada! Tu docente ha sido notificado con los documentos adjuntos.')
+        else:
+            messages.success(request, '¡Simulación calculada correctamente!')
         
         # Inicializa el diccionario de contexto que transportará los datos desde Python hacia la plantilla HTML
         context = {
@@ -533,7 +542,6 @@ class AsyncTeacherNotification:
         buffer_excel = io.BytesIO()
         
         # Abre un escritor de Excel de Pandas usando 'openpyxl' como motor apuntando al buffer en memoria
-        
         with pd.ExcelWriter(buffer_excel, engine='openpyxl') as writer:
             self.simulation_result['dataframe_params'].to_excel(writer, sheet_name='Configuración', index=False) # Exporta el DataFrame de parámetros iniciales a una hoja llamada 'Configuración' sin índices numéricos
             self.simulation_result['dataframe_evolution'].to_excel(writer, sheet_name='Evolución 2D', index=False) # Exporta el DataFrame de evolución temporal a una hoja llamada 'Evolución 2D' sin índices
@@ -553,7 +561,7 @@ class AsyncTeacherNotification:
         else:
             img_3d = Image.open(io.BytesIO(self.simulation_result['fig'].to_image(format='png', width=800, height=600)))
         images_2d = [Image.open(io.BytesIO(base64.b64decode(re.search(r'base64,(.*?)"', self.simulation_result['graphs_2d']['log'][k],).group(1)))) for k in ['temp', 'density', 'velocity', 'radius', 'mass']]
-
+        
         # Calcula la altura total del documento sumando la altura de la imagen 3D más todas las imágenes 2D
         total_height = img_3d.height + sum(img.height for img in images_2d)
         canvas = Image.new('RGB', (800, total_height), (17, 17, 17)) # Crea un lienzo en blanco de 800 px de ancho por la altura total con fondo oscuro  (17, 17, 17)
@@ -577,11 +585,11 @@ class AsyncTeacherNotification:
         group_qs = Academic_group.objects.select_related('teacher').filter(students=self.student_user)
         if self.id_group:
             group_qs = group_qs.filter(pk=self.id_group)
-
+        
         group_obj = group_qs.first()
         if not group_obj or not group_obj.teacher or not group_obj.teacher.email:
             return
-
+        
         recipient_list = [group_obj.teacher.email]
         
         # Construye el diccionario de contexto con los datos dinámicos para las plantillas de correo

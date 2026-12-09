@@ -1,6 +1,6 @@
 from django.views.generic import ListView, DetailView, CreateView, UpdateView, DeleteView
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.http import Http404
 from django.core.exceptions import PermissionDenied
 from django.contrib import messages
@@ -73,13 +73,15 @@ class ReferenceListView(LoginRequiredMixin, ListView):
         context['is_teacher_or_admin'] = is_teacher_or_admin(self.request.user)
         return context
 
-# FN5: Esta clase renderiza una vista enfocada en mostrar toda la información detallada de una sola nebulosa, al igual que la lista, es de solo lectura y accesible para todos los usuarios autenticados.
+# FN5: Esta clase renderiza una vista enfocada en mostrar toda la información detallada de una sola nebulosa,
+# al igual que la lista, es de solo lectura y accesible para todos los usuarios autenticados.
 class ReferenceDetailView(LoginRequiredMixin, DetailView):
     model = Scientific_reference
     template_name = 'reference_crud/reference_detail.html'
     context_object_name = 'reference'
 
-    # Este método intercepta la petición HTTP de la página, sirve como escudo: si el usuario ingresa un ID en la URL de una ficha que no existe (404) o si ocurre un error, lo captura y lo redirige de vuelta al catálogo con un mensaje limpio.
+    # Este método intercepta la petición HTTP de la página, sirve como escudo: si el usuario ingresa un ID en la URL de una ficha
+    # que no existe (404) o si ocurre un error, lo captura y lo redirige de vuelta al catálogo con un mensaje limpio.
     def get(self, request, *args, **kwargs):
         try:
             return super().get(request, *args, **kwargs)
@@ -94,6 +96,7 @@ class ReferenceDetailView(LoginRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['is_teacher_or_admin'] = is_teacher_or_admin(self.request.user)
+        
         return context
 
 # FN5: Esta clase renderiza el formulario pre-poblado con los datos de una ficha existente para ser modificada, 
@@ -109,7 +112,8 @@ class ReferenceUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
         return is_teacher_or_admin(self.request.user)
 
     # Este metodo es la segunda capa de seguridad: Recupera el objeto a editar y verifica quién es el autor.
-    # Si un docente intenta editar la ficha de otro, levanta una excepción de Permiso Denegado, los Administradores tienen un pase libre para editar cualquier registro.
+    # Si un docente intenta editar la ficha de otro, levanta una excepción de Permiso Denegado, los Administradores
+    # tienen un pase libre para editar cualquier registro.
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
         if obj.author != self.request.user and not self.request.user.groups.filter(name='Administrador').exists():
@@ -131,9 +135,23 @@ class ReferenceUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     # Esta funcion cambia los textos de la plantilla para que se adapten al contexto de "Edición".
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['action_title'] = 'Editar Referencia'
-        context['button_text'] = 'Actualizar ficha'
+        context['action_title'] = 'Editar referencia.'
+        context['button_text'] = 'Actualizar ficha.'
+        context['cancel'] = 'Cancelar.'
+        next_url = self.request.GET.get('next') or self.request.POST.get('next') # Recupera la URL de redirección desde los parámetros GET o POST
+        if not next_url or not next_url.startswith('/'): # Validación básica para evitar redirecciones externas, startswith('/') asegura que sea una ruta interna
+            next_url = reverse('reference_list') # Redirige al listado de referencias si no se proporciona un next_url válido
+        context['cancel_url'] = next_url
+        context['next_url'] = next_url
+        
         return context
+    
+    # Esta funcion determina la URL de redirección tras una actualización exitosa, priorizando el parámetro 'next' si está presente y es seguro.
+    def get_success_url(self):
+        next_url = self.request.POST.get('next') or self.request.GET.get('next')
+        if next_url and next_url.startswith('/'):
+            return next_url
+        return reverse('reference_list')
 
     # Esta funcion valida y guarda los cambios hechos en el formulario, capturando errores de base de datos.
     def form_valid(self, form):
@@ -144,7 +162,8 @@ class ReferenceUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
             messages.error(self.request, f"Error al actualizar: {str(e)}")
             return self.form_invalid(form)
 
-# FN5: Esta clase muestra una pantalla de confirmación para borrar un registro permanentemente, aplica las mismas restricciones de roles y propiedad que la vista de actualización.
+# FN5: Esta clase muestra una pantalla de confirmación para borrar un registro permanentemente, aplica las mismas restricciones
+# de roles y propiedad que la vista de actualización.
 class ReferenceDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = Scientific_reference
     template_name = 'reference_crud/reference_delete.html'
@@ -181,11 +200,12 @@ class ReferenceDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
             messages.error(self.request, f"Error crítico al eliminar: {str(e)}")
             return redirect('reference_list')
     
+    # Esta funcion inyecta variables adicionales al contexto de la plantilla, incluyendo la URL de cancelación que redirige al listado de referencias.
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        next_url = self.request.GET.get('next') or self.request.POST.get('next')
-        if not next_url:
-            next_url = reverse_lazy('reference_list')
+        next_url = self.request.GET.get('next') or self.request.POST.get('next') # Recupera la URL de redirección desde los parámetros GET o POST
+        if not next_url or not next_url.startswith('/'): # Validación básica para evitar redirecciones externas, startswith('/') asegura que sea una ruta interna
+            next_url = reverse('reference_list') # Redirige al listado de referencias si no se proporciona un next_url válido
         context['cancel_url'] = next_url
         context['next_url'] = next_url
         

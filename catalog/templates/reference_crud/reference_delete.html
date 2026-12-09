@@ -34,7 +34,7 @@
                             {% csrf_token %}
                             <div class="d-grid gap-3 d-sm-flex justify-content-sm-center">
                                 <!-- Botón para cancelar y regresar a los detalles -->
-                                <a href="{% url 'cancel_url' object.pk %}" class="btn btn-outline-secondary px-4 fw-bold">
+                                <a href="{{ cancel_url }}" class="btn btn-outline-secondary px-4 fw-bold">
                                     <i class="fas fa-times me-1"></i> Cancelar.
                                 </a>
                                 <!-- Botón para eliminar -->

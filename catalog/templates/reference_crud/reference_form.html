@@ -25,13 +25,16 @@
                         <!-- El 'novalidate' le dice al navegador que permita a la validations.js hacer el trabajo de revisión -->
                         <form method="POST" action="" novalidate>
                             {% csrf_token %}
+                            {% if next_url %}
+                                <input type="hidden" name="next" value="{{ next_url }}"> <!-- Campo oculto para mantener la URL de redirección después de guardar -->
+                            {% endif %}
                             {{ form.as_p }}
                             
+                            <!-- Botones de Cancelar y Guardar -->
                             <div class="mt-5 d-grid gap-3 d-sm-flex justify-content-sm-between">
-                                <a href="{% url 'reference_list' %}" class="btn btn-outline-secondary px-4 fw-bold">
-                                    <i class="fas fa-arrow-left me-1"></i> Cancelar
+                                <a href="{{ cancel_url }}" class="btn btn-outline-secondary px-4 fw-bold">
+                                    <i class="fas fa-arrow-left me-1"></i> {{ cancel }}
                                 </a>
-                                <!-- El button_text dirá "Guardar ficha" o "Actualizar ficha" -->
                                 <button type="submit" class="btn btn-primary px-4 fw-bold" style="background-color: var(--accent-cyan); color: #000; border: none;">
                                     <i class="fas fa-save me-1"></i> {{ button_text }}
                                 </button>
