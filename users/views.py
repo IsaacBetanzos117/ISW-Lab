@@ -107,6 +107,7 @@ class UserUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
     model = User
     template_name = 'users/crud/user_form.html'
     form_class = UserUpdateForm
+    context_object_name = 'target_user'  # Evita sobrescribir request.user en la plantilla
     success_url = reverse_lazy('user_list')
     
     # Esta función se encarga de asignar la contraseña al usuario
@@ -151,6 +152,7 @@ class UserUpdateView(LoginRequiredMixin, UserPassesTestMixin, UpdateView):
 class UserDeleteView(LoginRequiredMixin, UserPassesTestMixin, DeleteView):
     model = User
     template_name ='users/crud/delete_user.html'
+    context_object_name = 'target_user' # Evita sobrescribir request.user en la plantilla
     success_url = reverse_lazy('user_list')
     
     # Esta función se encarga de verificar si el usuario que está haciendo la solicitud es superusuario o pertenece al grupo "Administrador"
